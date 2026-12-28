@@ -1,0 +1,1 @@
+- Added click support to the follow hint so you can return to the latest message and keep following new output after scrolling up.

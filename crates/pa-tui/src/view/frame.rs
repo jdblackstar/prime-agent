@@ -207,6 +207,19 @@ impl AgentView {
         for line in dock {
             frame.push(pad_row(line, width));
         }
+        if !self.following && !self.window_shows_tail {
+            if let Some(row) = frame.get_mut(window_height) {
+                let key = self
+                    .editor
+                    .keybindings()
+                    .first_key("tui.viewport.follow")
+                    .unwrap_or_else(|| "ctrl+shift+down".to_string());
+                let label = format!(" {key} to follow ");
+                let (line, cols) = composite_follow_hint(row, &label, width);
+                *row = line;
+                self.click.follow_hint = Some((window_height, cols));
+            }
+        }
         // The hover affordance (operator directive 2026-09-26): the hovered card row brightens,
         // revalidated against THIS frame's click surface.
         if let Some((row, col)) = self.hover_pos {
@@ -229,22 +242,12 @@ impl AgentView {
                         }
                     }
                 }
+                Some(click::ClickAction::Follow) => {
+                    if let Some((_, cols)) = &self.click.follow_hint {
+                        self.theme.paint_hover_band(&mut frame[row], cols.clone());
+                    }
+                }
                 _ => self.hover_pos = None,
-            }
-        }
-        // A paused viewport carries the follow hint over the last window row — only when
-        // following would actually scroll (operator directive 2026-09-26).
-        if !self.following && !self.window_shows_tail {
-            if let Some(row) = frame.get_mut(window_height) {
-                let key = self
-                    .editor
-                    .keybindings()
-                    .first_key("tui.viewport.follow")
-                    .unwrap_or_else(|| "ctrl+shift+down".to_string());
-                let label = format!(" {key} to follow ");
-                *row = composite_follow_hint(row, &label, width);
-                // The hint's row never reads as the content beneath it.
-                self.click.mask_rows(window_height, window_height + 1);
             }
         }
         self.frame_rows = frame.len();
@@ -371,7 +374,11 @@ pub(super) fn pad_row(line: Line, width: usize) -> Line {
 
 /// Composite the follow hint over one frame row (TS `renderFullscreen`: reversed, centered).
 /// Leading OSC-133 zone markers stay at the row head so the marker plan keeps flagging.
-pub(super) fn composite_follow_hint(row: &Line, label: &str, width: usize) -> Line {
+pub(super) fn composite_follow_hint(
+    row: &Line,
+    label: &str,
+    width: usize,
+) -> (Line, std::ops::Range<usize>) {
     let label_width = str_width(label);
     let (markers, rest) = crate::osc133::split_leading_markers(row);
     let col = width.saturating_sub(label_width) / 2;
@@ -389,5 +396,5 @@ pub(super) fn composite_follow_hint(row: &Line, label: &str, width: usize) -> Li
         width,
         true,
     ));
-    out
+    (out, col..(col + label_width).min(width))
 }

@@ -48,6 +48,10 @@ impl SessionUi {
             return false;
         }
         match pressed.action {
+            ClickAction::Follow => {
+                self.track_click("hint");
+                self.resume_following(view);
+            }
             ClickAction::ToggleCardExpansion(entry) => {
                 self.track_click("transcript");
                 view.toggle_card_expansion(entry);

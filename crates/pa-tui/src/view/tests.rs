@@ -802,7 +802,7 @@ fn follow_hint_keeps_zone_markers_on_the_composited_row() {
     // the visible text around the centered label.
     let mut row = vec![crate::Span::raw("x".repeat(80))];
     crate::osc133::mark_end(&mut row);
-    let mut out = composite_follow_hint(&row, " ctrl+shift+down to follow ", 80);
+    let (mut out, _) = composite_follow_hint(&row, " ctrl+shift+down to follow ", 80);
     let markers = crate::osc133::row_markers(&out);
     assert!(markers.end && !markers.start);
     assert!(row_text(&out).contains("to follow"));
@@ -810,7 +810,7 @@ fn follow_hint_keeps_zone_markers_on_the_composited_row() {
     crate::osc133::strip(&mut out);
     assert!(row_text(&out).contains("to follow"));
     let plain = vec![crate::Span::raw(" ".repeat(80))];
-    let out = composite_follow_hint(&plain, " ctrl+shift+down to follow ", 80);
+    let (out, _) = composite_follow_hint(&plain, " ctrl+shift+down to follow ", 80);
     assert_eq!(crate::osc133::row_markers(&out), RowMarkers::default());
 }
 

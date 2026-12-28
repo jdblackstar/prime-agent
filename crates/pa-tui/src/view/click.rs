@@ -9,6 +9,7 @@ use crate::chat::ChatEntry;
 /// The action a plain click on one projected surface performs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum ClickAction {
+    Follow,
     /// Toggle the card at this chat-entry index (an expandable
     /// transcript row).
     ToggleCardExpansion(usize),
@@ -108,6 +109,8 @@ pub(crate) struct ClickSurface {
     pub(super) window_sections: Vec<WindowSection>,
     /// Screen-row spans covered with transient overlays.
     pub(super) masked_rows: Vec<(usize, usize)>,
+    /// The paused transcript's hint replaces all card targets on its row.
+    pub(super) follow_hint: Option<(usize, std::ops::Range<usize>)>,
     /// Screen row the transcript window starts at (the pinned top bar).
     pub(super) window_screen_start: usize,
     /// Screen row of the dock's first visible row.
@@ -194,6 +197,11 @@ impl AgentView {
         {
             return None;
         }
+        if let Some((row, cols)) = &click.follow_hint {
+            if screen_row == *row {
+                return cols.contains(&screen_col).then_some(ClickAction::Follow);
+            }
+        }
         let window_row = screen_row - click.window_screen_start;
         if window_row < self.window_rows {
             return self.transcript_click_target(window_row);
@@ -271,6 +279,7 @@ impl AgentView {
                     | ClickAction::ToggleEditDiffs(_)
                     | ClickAction::OpenDockGroup(_)
                     | ClickAction::OpenAgentsView
+                    | ClickAction::Follow
             )
         )
         .then_some((row, col));

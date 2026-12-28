@@ -175,6 +175,41 @@ fn wheel_turns_scroll_the_transcript() {
     );
 }
 
+#[test]
+fn clicking_the_follow_hint_resumes_the_transcript() {
+    use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+
+    let page_up = || HeadlessStep::Key(KeyEvent::new(KeyCode::PageUp, KeyModifiers::NONE));
+    let frames = run_plan(vec![page_up()], true);
+    let paused = frames.last().expect("paused frame");
+    let row = paused
+        .lines()
+        .position(|line| line.contains("to follow"))
+        .expect("follow hint")
+        + 1;
+    assert!(!paused.contains("answer 39"));
+
+    let frames = run_plan(
+        vec![
+            page_up(),
+            HeadlessStep::Mouse(format!("\x1b[<0;1;{row}M")),
+            HeadlessStep::Mouse(format!("\x1b[<0;1;{row}m")),
+            HeadlessStep::Type("draft".to_string()),
+            HeadlessStep::Mouse(format!("\x1b[<0;50;{row}M")),
+            HeadlessStep::Mouse(format!("\x1b[<0;50;{row}m")),
+        ],
+        true,
+    );
+    assert!(frames
+        .iter()
+        .any(|f| f.contains("draft") && f.contains("to follow")));
+    let tail = frames.last().expect("frame after click");
+    assert!(
+        tail.contains("answer 39") && !tail.contains("to follow"),
+        "{tail}"
+    );
+}
+
 /// The TS overlay-focus gate: the wheel is consumed while the picker owns
 /// the frame.
 #[test]
